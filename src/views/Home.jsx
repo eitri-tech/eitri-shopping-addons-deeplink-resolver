@@ -5,6 +5,7 @@ import { resolveDeeplinkPath } from '../services/DeeplinkResolver'
 import { resolveUriDeeplinkScheme } from '../services/UriDeeplinkSchemeResolver'
 import { closeEitriApp } from '@/services/NavigationService'
 import { normalizeUrl } from '@/services/UtilService'
+import { isMmpLink } from '@/services/MmpLinkService'
 
 export default function Home(props) {
 	useEffect(() => {
@@ -78,6 +79,12 @@ export default function Home(props) {
 					} catch (e) {
 						console.error('Erro ao ler adj_fallback do deeplink', e)
 					}
+				}
+
+				// sem isso a URL curta seguiria o pipeline http e abriria um catálogo com o host do MMP como categoria
+				if (isMmpLink(deeplink)) {
+					closeEitriApp()
+					return
 				}
 
 				if (deeplink.startsWith('http') || deeplink.startsWith('www')) {

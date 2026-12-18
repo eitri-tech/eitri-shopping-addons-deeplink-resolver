@@ -1,6 +1,13 @@
 import { openBrowser, openEitriApp, openProductById, openProductBySlug, openLandingPage, closeEitriApp } from './NavigationService'
 import Eitri from 'eitri-bifrost'
-import { resolveDeeplinkFromRemoteConfig, landingPageExistsInCms } from './DeeplinkResolver'
+import { App } from 'eitri-shopping-vtex-shared'
+import {
+	resolveDeeplinkFromRemoteConfig,
+	landingPageExistsInCms,
+	resolveProductSlug,
+	resolveDeeplinkToProductCatalog
+} from './DeeplinkResolver'
+import { getPageType } from './ProductService'
 import { delay } from './UtilService'
 import { resolveDeeplinkFromCms } from './CmsDeeplinkService'
 
@@ -180,6 +187,37 @@ const resolveCmsLandingPage = async (deeplink, params) => {
 	return true
 }
 
+// Paths do site da loja pelo scheme (ex: scla://produto-x-123/p). É como o app nativo entrega os links
+// do MMP e como o botão "Já tenho o app" da página do link abre o app.
+const resolveStoreProduct = async deeplink => {
+	if (!deeplink || !/\/p\/?$/i.test(deeplink)) return false
+
+	const slug = deeplink.replace(/\/p\/?$/i, '').split('/').filter(Boolean).pop()
+	if (!slug) return false
+
+	await openProductBySlug(await resolveProductSlug(slug))
+	return true
+}
+
+const CATALOG_PAGE_TYPES = ['Department', 'Category', 'SubCategory']
+
+// Último recurso: sem a checagem do tipo de página, qualquer scheme desconhecido abriria um catálogo vazio
+const resolveStoreCatalog = async (deeplink, params) => {
+	if (!deeplink) return false
+
+	const host = App?.configs?.providerInfo?.host || App?.configs?.providerInfo?.domain
+	if (typeof host !== 'string' || !host) return false
+
+	const storeUrl = `https://${host.replace(/^https?:\/\//, '').replace(/\/$/, '')}/${deeplink.replace(/^\//, '')}${params ? `?${params}` : ''}`
+	const isSearch = /(^|&)(map|filter\.[^=]+)=/.test(params || '')
+	if (!isSearch) {
+		const pageType = await getPageType(deeplink)
+		if (!CATALOG_PAGE_TYPES.includes(pageType)) return false
+	}
+
+	return resolveDeeplinkToProductCatalog(storeUrl)
+}
+
 export const resolveUriDeeplinkScheme = async deeplink => {
 	const [, basePath] = deeplink.split('://')
 	const [path, queryParams] = basePath.split(/\?(.*)/).filter(Boolean)
@@ -193,7 +231,9 @@ export const resolveUriDeeplinkScheme = async deeplink => {
 		resolveWebView,
 		resolveSearch,
 		resolveLandingPage,
-		resolveCmsLandingPage
+		resolveStoreProduct,
+		resolveCmsLandingPage,
+		resolveStoreCatalog
 	]
 
 	try {
