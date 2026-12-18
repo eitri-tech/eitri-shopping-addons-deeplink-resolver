@@ -32,7 +32,7 @@ const resolveDeeplinkRoot = deeplink => {
 // Lojas FastStore usam URL de produto no formato "{linkText}-{skuId}/p" (ex: chinelo-x-93000020-25573/p),
 // e esse slug com o skuId não existe no catálogo. Se o slug inteiro não encontra produto, tenta o linkText
 // sem o sufixo numérico, desde que o sufixo seja um SKU desse produto (linkText também pode terminar em número).
-const resolveProductSlug = async slug => {
+export const resolveProductSlug = async slug => {
 	const [, linkText, skuId] = slug.match(/^(.+)-(\d+)$/) || []
 	if (!linkText) return slug
 
@@ -68,7 +68,7 @@ const resolveDeeplinkToProduct = async deeplink => {
 	}
 }
 
-const resolveDeeplinkToProductCatalog = deeplink => {
+export const resolveDeeplinkToProductCatalog = deeplink => {
 	console.log('resolveDeeplinkToProductCatalog')
 	if (!deeplink) return false
 

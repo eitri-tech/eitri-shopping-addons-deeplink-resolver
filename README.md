@@ -63,6 +63,21 @@ Com a flag ligada, o resolver guarda o `awc` (`Awin.saveClickId` do `eitri-shopp
 > [!NOTE]
 > O resolver só guarda o clique. Quem registra a conversão na Awin é o próprio `eitri-shopping-vtex-shared`, no fim do pagamento — o Eitri-app de checkout da sua aplicação não precisa de código nenhum, só da versão do shared que tem a integração.
 
+#### Links do MMP da Eitri
+
+Quem resolve os links curtos do MMP (`https://<subdomínio>.eitri.tech/<código>`) é o app nativo, com a integração `eitriMmp`: ele chama o MMP e entrega ao resolver o `deepLink` do link pelo scheme do app, com a campanha como UTMs (ex.: `scla://produto-x/p?utm_source=instagram`). O resolver não precisa de configuração para isso.
+
+O `deepLink` do link é um path do site da loja, sem prefixo. Pelo scheme, além dos caminhos com prefixo (`product/`, `category/`, `search/`…), o resolver entende:
+
+| Path | Destino |
+| --- | --- |
+| termina em `/p` (`/produto-x/p`) | PDP pelo slug |
+| landing page cadastrada no CMS (`/especial/cliente-a`) | Landing page |
+| departamento ou categoria da VTEX (`/livros`, `/livros/didaticos`) | Catálogo, conferido pelo `pagetype` da VTEX |
+| com `?map=` ou `filter.` | Catálogo com os filtros |
+
+Um path que não é nenhum desses fecha o resolver, como antes. Quando o MMP não resolve o link (código desativado, sem conexão), o app entrega a URL curta: o resolver fecha e o app fica na home. `mmp.linkDomain` no remote config troca o domínio dos links curtos (padrão `eitri.tech`).
+
 ### Personalizando deeplinks para seu app
 
 Alem dos deeplinks padrão, você pode definir deeplinks customizados para seu App para expandir ainda mais as possibilidades de tratamento e abertura de páginas do seu aplicativo. Para isso existem 2 métodos:
